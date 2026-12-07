@@ -92,65 +92,82 @@ export default function HomePage({ apiStatus }) {
   const featured = movies[0] || games[0] || series[0] || null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-14">
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#14141B] p-8 sm:p-12">
+    <div className="mx-auto max-w-7xl space-y-16 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <section className="relative isolate grid min-h-[440px] overflow-hidden rounded-[2rem] border border-white/10 bg-[#14141B] p-7 sm:p-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:p-14">
         {featured?.backdrop_url && (
-          <div className="absolute inset-0 opacity-20">
-            <img src={featured.backdrop_url} alt="" className="h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0B0B0F] via-[#14141B]/90 to-transparent" />
+          <div className="absolute inset-0 -z-10 opacity-20">
+            <img src={featured.backdrop_url} alt="" className="h-full w-full object-cover saturate-50" />
           </div>
         )}
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#8B5CF6]/15 blur-3xl" />
-
-        <div className="relative z-10 max-w-2xl space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 px-3.5 py-1 text-xs font-medium text-[#8B5CF6]">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>{featured ? `Featured: ${featured.title}` : "AI-Powered Entertainment Discovery"}</span>
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-white via-white/95 to-transparent" />
+        <div className="relative z-10 max-w-2xl space-y-6">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5CF6]">
+            <Sparkles className="h-4 w-4" />
+            <span>{featured ? `In the spotlight · ${featured.title}` : "The good stuff, all in one place"}</span>
           </div>
 
-          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-            Movies, TV Series &amp; Games. <span className="text-[#8B5CF6]">Unified.</span>
+          <h1 className="max-w-xl text-5xl leading-[0.98] text-white sm:text-6xl lg:text-7xl">
+            Find your next <span className="text-[#8B5CF6]">favourite</span> thing.
           </h1>
 
-          <p className="text-base leading-relaxed text-[#A1A1AA] sm:text-lg">
+          <p className="max-w-lg text-base leading-7 text-[#A1A1AA] sm:text-lg">
             {featured?.description
               ? featured.description.slice(0, 180) + (featured.description.length > 180 ? "..." : "")
-              : "Discover what to watch and play next with machine learning recommendations, community reviews, and personal watchlists."}
+              : "A considered collection of films, series and games — picked for your taste, not the algorithm’s."}
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             {featured ? (
               <Link
                 to={`/title/${featured.id}`}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#7C3AED]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#8B5CF6] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#7C3AED]"
               >
-                View Featured Title
+                Meet the pick
                 <ArrowRight className="h-4 w-4" />
               </Link>
             ) : (
               <Link
                 to="/explore"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#7C3AED]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#8B5CF6] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#7C3AED]"
               >
-                <Compass className="h-4 w-4" />
-                Explore Catalogue
+                Explore the collection
                 <ArrowRight className="h-4 w-4" />
               </Link>
             )}
             <Link
               to="/library"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#0B0B0F] px-5 py-3 text-sm font-semibold text-white transition hover:border-[#38BDF8]/60"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#0B0B0F] px-6 py-3 text-sm font-semibold text-white transition hover:border-[#38BDF8]/60"
             >
-              <Library className="h-4 w-4 text-[#38BDF8]" />
-              My Library
+              <Library className="h-4 w-4 text-[#8B5CF6]" />
+              Your library
             </Link>
           </div>
 
-          <div className="pt-2 text-xs text-[#A1A1AA]">
-            Backend Status:{" "}
-            <span className={apiStatus?.connected ? "font-medium text-emerald-400" : "font-medium text-amber-400"}>
-              {apiStatus?.connected ? `Connected (${apiStatus.detail})` : "Connecting..."}
+          <div className="flex items-center gap-2 pt-2 text-xs text-[#A1A1AA]">
+            <span className={`h-1.5 w-1.5 rounded-full ${apiStatus?.connected ? "bg-emerald-500" : "bg-amber-500"}`} />
+            <span>
+              {apiStatus?.connected ? "Your discovery space is ready" : "Connecting to your discovery space"}
             </span>
+          </div>
+        </div>
+
+        <div className="relative hidden h-72 items-center justify-center lg:flex">
+          <div className="absolute h-64 w-64 rounded-full border border-[#8B5CF6]/20" />
+          <div className="absolute h-48 w-48 rounded-full border border-[#8B5CF6]/20" />
+          <div className="absolute h-32 w-32 rounded-full bg-[#8B5CF6]/10 blur-2xl" />
+          <div className="relative grid grid-cols-2 gap-3">
+            <div className="flex h-32 w-32 -translate-y-5 flex-col justify-between rounded-2xl border border-white/15 bg-[#14141B]/90 p-4 shadow-xl">
+              <Film className="h-5 w-5 text-[#8B5CF6]" />
+              <span className="text-xs font-medium uppercase tracking-[0.16em] text-white">Films</span>
+            </div>
+            <div className="flex h-32 w-32 translate-y-6 flex-col justify-between rounded-2xl border border-white/15 bg-[#14141B]/90 p-4 shadow-xl">
+              <Tv className="h-5 w-5 text-[#38BDF8]" />
+              <span className="text-xs font-medium uppercase tracking-[0.16em] text-white">Series</span>
+            </div>
+            <div className="col-span-2 mx-auto flex h-24 w-40 -translate-y-2 flex-col justify-between rounded-2xl border border-white/15 bg-[#14141B]/90 p-4 shadow-xl">
+              <Gamepad2 className="h-5 w-5 text-[#38BDF8]" />
+              <span className="text-xs font-medium uppercase tracking-[0.16em] text-white">Games</span>
+            </div>
           </div>
         </div>
       </section>

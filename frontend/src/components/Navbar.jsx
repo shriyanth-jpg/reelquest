@@ -62,11 +62,11 @@ export default function Navbar({ apiStatus }) {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B0B0F]/85 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6">
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8B5CF6]/20 ring-1 ring-[#8B5CF6]/50 transition group-hover:bg-[#8B5CF6]/30">
+          <Link to="/" className="group flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 transition group-hover:bg-[#8B5CF6]/20">
               <Film className="h-5 w-5 text-[#8B5CF6]" />
             </div>
-            <span className="text-xl font-bold tracking-tight text-white">
+            <span className="text-lg font-semibold tracking-[0.12em] text-white">
               REEL<span className="text-[#8B5CF6]">QUEST</span>
             </span>
           </Link>
@@ -80,8 +80,8 @@ export default function Navbar({ apiStatus }) {
                 className={({ isActive }) =>
                   `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
                     isActive
-                      ? "bg-[#14141B] text-white ring-1 ring-white/10"
-                      : "text-[#A1A1AA] hover:bg-[#14141B]/60 hover:text-white"
+                      ? "border-b-2 border-[#8B5CF6] text-[#8B5CF6]"
+                      : "border-b-2 border-transparent text-[#A1A1AA] hover:text-white"
                   }`
                 }
               >
@@ -101,7 +101,7 @@ export default function Navbar({ apiStatus }) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => suggestions.length > 0 && setShowDropdown(true)}
-                placeholder="Search movies, series, or games..."
+                placeholder="Search titles..."
                 aria-label="Search entertainment titles"
                 className="w-full rounded-xl border border-white/10 bg-[#14141B] py-2 pl-10 pr-4 text-sm text-white placeholder-[#A1A1AA] outline-none transition focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25"
               />
@@ -195,7 +195,7 @@ export default function Navbar({ apiStatus }) {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex md:hidden items-center justify-center rounded-xl border border-white/10 bg-[#14141B] p-2 text-[#A1A1AA] hover:text-white"
+            className="inline-flex items-center justify-center rounded-full border border-white/10 bg-[#14141B] p-2 text-[#A1A1AA] hover:text-white md:hidden"
             aria-label="Toggle navigation menu"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -212,7 +212,7 @@ export default function Navbar({ apiStatus }) {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search movies, series, or games..."
+                placeholder="Search titles..."
                 className="w-full rounded-xl border border-white/10 bg-[#14141B] py-2.5 pl-10 pr-4 text-sm text-white placeholder-[#A1A1AA] outline-none focus:border-[#8B5CF6]"
               />
             </div>

@@ -14,14 +14,14 @@ export default function TitleCard({ item }) {
   return (
     <Link
       to={`/title/${item.id}`}
-      className="group block overflow-hidden rounded-2xl border border-white/10 bg-[#14141B] transition duration-300 hover:-translate-y-1 hover:border-[#8B5CF6]/50 hover:shadow-xl hover:shadow-[#8B5CF6]/10"
+      className="group block overflow-hidden rounded-[1.15rem] border border-white/10 bg-[#14141B] transition duration-500 ease-out hover:-translate-y-1.5 hover:border-[#8B5CF6]/50 hover:shadow-xl hover:shadow-[#8B5CF6]/10"
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#1A1A24]">
         {item.poster_url ? (
           <img
             src={item.poster_url}
             alt={item.title}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.045]"
             loading="lazy"
           />
         ) : (

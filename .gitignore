@@ -25,3 +25,8 @@ build/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local development data
+backend/.venv/
+backend/reelquest_dev.db
+
