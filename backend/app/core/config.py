@@ -33,9 +33,11 @@ class Settings(BaseSettings):
 
     @property
     def normalized_database_url(self) -> str:
-        """Normalize postgres:// URLs (used by some PaaS providers) to postgresql://."""
+        """Normalize PostgreSQL URLs to the driver installed by this project."""
         if self.DATABASE_URL.startswith("postgres://"):
-            return self.DATABASE_URL.replace("postgres://", "postgresql://", 1)
+            return self.DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
+        if self.DATABASE_URL.startswith("postgresql://"):
+            return self.DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
         return self.DATABASE_URL
 
     @property
