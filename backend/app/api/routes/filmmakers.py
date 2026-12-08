@@ -99,8 +99,11 @@ def submit_film(payload: FilmSubmission,current_user: User=Depends(get_current_u
 
 @router.post("/{film_id}/critiques",status_code=status.HTTP_201_CREATED)
 def critique_film(film_id:int,payload:CritiqueSubmission,current_user:User=Depends(get_current_user),db:Session=Depends(get_db)):
-    if not db.query(ShortFilm.id).filter(ShortFilm.id==film_id).first():
+    film = db.query(ShortFilm).filter(ShortFilm.id==film_id).first()
+    if not film:
         raise HTTPException(status_code=404,detail="Film not found.")
+    if film.creator_id == current_user.id:
+        raise HTTPException(status_code=403,detail="Creators cannot critique their own film.")
     if db.query(FilmCritique.id).filter_by(film_id=film_id,critic_id=current_user.id).first():
         raise HTTPException(status_code=409,detail="You have already critiqued this film.")
     row=FilmCritique(film_id=film_id,critic_id=current_user.id,rating=payload.rating,critique=payload.critique.strip())
