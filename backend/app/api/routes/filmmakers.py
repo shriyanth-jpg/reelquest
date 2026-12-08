@@ -56,12 +56,12 @@ def embed_url(value: str) -> str:
     if host == "youtu.be":
         key = parsed.path.strip("/")
         if key: return "https://www.youtube-nocookie.com/embed/" + key
-    if host.endswith("youtube.com"):
+    if host == "youtube.com" or host.endswith(".youtube.com"):
         if parsed.path == "/watch":
             key = parse_qs(parsed.query).get("v", [""])[0]
             if key: return "https://www.youtube-nocookie.com/embed/" + key
         if parsed.path.startswith("/embed/"): return "https://www.youtube-nocookie.com" + parsed.path
-    if host.endswith("vimeo.com"):
+    if host == "vimeo.com" or host.endswith(".vimeo.com"):
         key = parsed.path.strip("/").split("/")[-1]
         if key.isdigit(): return "https://player.vimeo.com/video/" + key
     raise HTTPException(status_code=422, detail="Use a YouTube or Vimeo film link.")
@@ -72,7 +72,9 @@ def film_card(db: Session, film: ShortFilm) -> dict:
     mean = round(float(avg), 1) if avg is not None else None
     # Bayesian prior balances average rating and sample size to surface new films fairly.
     score = round(((mean or 6.5) * n + 19.5) / (n + 3), 2)
-    return {"id":film.id,"title":film.title,"logline":film.logline,"synopsis":film.synopsis,"video_url":film.video_url,
+    critic_rows = db.query(FilmCritique).filter(FilmCritique.film_id == film.id).order_by(FilmCritique.created_at.desc()).all()
+    critiques = [{"id":r.id,"username":r.critic.username,"rating":r.rating,"critique":r.critique,"created_at":r.created_at} for r in critic_rows]
+    return {"critiques":critiques,"id":film.id,"title":film.title,"logline":film.logline,"synopsis":film.synopsis,"video_url":film.video_url,
             "genre":film.genre,"creator_id":film.creator_id,"creator_username":film.creator.username,
             "average_rating":mean,"critique_count":n,"discovery_score":score,"created_at":film.created_at,
             "ranking_explanation":"Bayesian community score balances ratings with critique count."}
