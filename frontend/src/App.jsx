@@ -78,6 +78,7 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route path="/studio" element={<FilmStudioPage />} />
                   <Route
                     path="/profile"
                     element={
