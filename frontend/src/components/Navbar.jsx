@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Compass, Film, Library, LogOut, Menu, Search, Sparkles, User, X } from "lucide-react";
+import { Compass, Film, Library, LogOut, Menu, Search, Sparkles, User, X, Clapperboard } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { searchTitles } from "../services/api";
 
@@ -8,6 +8,7 @@ const navItems = [
   { to: "/", label: "Home", icon: Sparkles },
   { to: "/explore", label: "Explore", icon: Compass },
   { to: "/library", label: "My Library", icon: Library },
+  { to: "/studio", label: "Film Studio", icon: Clapperboard },
 ];
 
 export default function Navbar({ apiStatus }) {

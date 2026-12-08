@@ -14,6 +14,7 @@ const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const LibraryPage = lazy(() => import("./pages/LibraryPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const FilmStudioPage = lazy(() => import("./pages/FilmStudioPage"));
 
 function PageLoader() {
   return (
@@ -77,6 +78,7 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route path="/studio" element={<FilmStudioPage />} />
                   <Route
                     path="/profile"
                     element={
