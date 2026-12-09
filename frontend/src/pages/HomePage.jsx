@@ -19,7 +19,20 @@ const GENRES = [
   "Indie",
 ];
 
-function MediaRow({ title, icon: Icon, items, loading, missingKeyMessage, exploreLink }) {
+async function fetchWithRetry(request, fallback) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+    try {
+      const result = await request();
+      if (result.source_status !== "error" || attempt === 2) return result;
+    } catch {
+      if (attempt === 2) return fallback;
+    }
+  }
+  return fallback;
+}
+
+function MediaRow({ title, icon: Icon, items, loading, sourceStatus, missingKeyMessage, exploreLink, onRetry }) {
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
@@ -47,7 +60,14 @@ function MediaRow({ title, icon: Icon, items, loading, missingKeyMessage, explor
       ) : (
         <div className="flex items-center gap-3 rounded-2xl border border-dashed border-white/15 bg-[#14141B]/60 p-6 text-sm text-[#A1A1AA]">
           <AlertCircle className="h-5 w-5 shrink-0 text-[#38BDF8]" />
-          <span>{missingKeyMessage}</span>
+          <div>
+            <span>{sourceStatus === "error" ? "The catalog took too long to respond." : missingKeyMessage}</span>
+            {sourceStatus === "error" && (
+              <button type="button" onClick={onRetry} className="ml-2 font-semibold text-[#38BDF8] hover:underline">
+                Try again
+              </button>
+            )}
+          </div>
         </div>
       )}
     </section>
@@ -64,13 +84,15 @@ export default function HomePage({ apiStatus }) {
   const [loading, setLoading] = useState(true);
   const [statuses, setStatuses] = useState({});
   const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [feedReloadKey, setFeedReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
     Promise.all([
-      fetchTrendingMovies(1).catch(() => ({ items: [], source_status: "error" })),
-      fetchTrendingSeries(1).catch(() => ({ items: [], source_status: "error" })),
-      fetchForYouRecommendations(10).catch(() => ({ items: [], strategy: "" })),
+      fetchWithRetry(() => fetchTrendingMovies(1), { items: [], source_status: "error" }),
+      fetchWithRetry(() => fetchTrendingSeries(1), { items: [], source_status: "error" }),
+      fetchWithRetry(() => fetchForYouRecommendations(10), { items: [], strategy: "" }),
     ]).then(([mRes, sRes, recRes]) => {
       if (!active) return;
       setMovies(mRes.items || []);
@@ -87,7 +109,9 @@ export default function HomePage({ apiStatus }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [feedReloadKey]);
+
+  const retryFeeds = () => setFeedReloadKey((key) => key + 1);
 
   const suggestionPool = [...recommended.map((rec) => rec.title), ...movies, ...series].filter(
     (item, index, all) => item && all.findIndex((candidate) => candidate.id === item.id) === index
@@ -206,6 +230,8 @@ export default function HomePage({ apiStatus }) {
         icon={Film}
         items={movies}
         loading={loading}
+        sourceStatus={statuses.movies}
+        onRetry={retryFeeds}
         exploreLink="/explore?media=movie"
         missingKeyMessage={
           statuses.movies === "tmdb_key_missing"
@@ -219,6 +245,8 @@ export default function HomePage({ apiStatus }) {
         icon={Tv}
         items={series}
         loading={loading}
+        sourceStatus={statuses.series}
+        onRetry={retryFeeds}
         exploreLink="/explore?media=series"
         missingKeyMessage={
           statuses.series === "tmdb_key_missing"

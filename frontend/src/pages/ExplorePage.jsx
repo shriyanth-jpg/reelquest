@@ -9,6 +9,19 @@ import { addToLibrary, fetchTitles, searchTitles } from "../services/api";
 
 const GENRE_SUGGESTIONS = ["Sci-Fi", "Action", "Drama", "Thriller", "Adventure", "Mystery", "Fantasy", "Comedy"];
 
+async function fetchWithRetry(request) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+    try {
+      const result = await request();
+      if (result.source_status !== "error" || attempt === 2) return result;
+    } catch {
+      if (attempt === 2) return { items: [], total_pages: 1, source_status: "error" };
+    }
+  }
+  return { items: [], total_pages: 1, source_status: "error" };
+}
+
 const MEDIA_TABS = [
   { id: "all", label: "All Titles", icon: Compass },
   { id: "movie", label: "Movies", icon: Film },
@@ -33,6 +46,7 @@ export default function ExplorePage() {
   const [sourceStatus, setSourceStatus] = useState("ok");
   const [loading, setLoading] = useState(true);
   const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [retryKey, setRetryKey] = useState(0);
 
   const spotlight = items.length ? items[spotlightIndex % items.length] : null;
 
@@ -59,7 +73,7 @@ export default function ExplorePage() {
     let active = true;
     setLoading(true);
 
-    const request = debouncedQuery
+    fetchWithRetry(() => debouncedQuery
       ? searchTitles(debouncedQuery, mediaType, page)
       : fetchTitles({
           media_type: mediaType,
@@ -68,9 +82,7 @@ export default function ExplorePage() {
           min_rating: minRating ? Number(minRating) : undefined,
           sort_by: sortBy,
           page,
-        });
-
-    request
+        }))
       .then((res) => {
         if (!active) return;
         setItems(res.items || []);
@@ -89,7 +101,7 @@ export default function ExplorePage() {
     return () => {
       active = false;
     };
-  }, [debouncedQuery, mediaType, genre, year, minRating, sortBy, page]);
+  }, [debouncedQuery, mediaType, genre, year, minRating, sortBy, page, retryKey]);
 
   useEffect(() => {
     setSpotlightIndex(0);
@@ -318,10 +330,17 @@ export default function ExplorePage() {
           <Compass className="mx-auto h-10 w-10 text-[#8B5CF6]" />
           <h2 className="mt-4 text-lg font-semibold text-white">No matching titles found</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-[#A1A1AA]">
-            {sourceStatus.includes("key_missing")
+            {sourceStatus === "error"
+              ? "The catalog took too long to respond. Try again in a moment."
+              : sourceStatus.includes("key_missing")
               ? "Configure TMDB_API_KEY in backend/.env to fetch live movies and series."
               : "Try adjusting your search query or filter criteria."}
           </p>
+          {sourceStatus === "error" && (
+            <button type="button" onClick={() => setRetryKey((key) => key + 1)} className="mt-4 rounded-full bg-[#8B5CF6] px-5 py-2 text-sm font-semibold text-white transition hover:brightness-110">
+              Try again
+            </button>
+          )}
         </div>
       )}
     </div>
