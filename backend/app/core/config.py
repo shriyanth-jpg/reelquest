@@ -1,8 +1,10 @@
 """Application configuration loaded from environment variables."""
 
 from functools import lru_cache
+import secrets
 from typing import List
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,13 +18,17 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite:///./reelquest_dev.db"
 
-    JWT_SECRET_KEY: str = "dev-only-secret-key-change-in-production-32b"
+    JWT_SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
     TMDB_API_KEY: str = ""
 
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    SUPABASE_URL: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_FILM_BUCKET: str = "short-films"
+
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
 
     model_config = SettingsConfigDict(
         env_file=".env",

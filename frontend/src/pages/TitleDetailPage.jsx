@@ -8,6 +8,7 @@ import {
   Edit3,
   Heart,
   Star,
+  Share2,
   Trash2,
   Users,
 } from "lucide-react";
@@ -43,6 +44,7 @@ export default function TitleDetailPage() {
   const [similar, setSimilar] = useState([]);
   const [sortBy, setSortBy] = useState("newest");
   const [libraryStatus, setLibraryStatus] = useState("");
+  const [ratingPickerOpen, setRatingPickerOpen] = useState(false);
   const [reviewText, setReviewText] = useState("");
   const [editingReviewId, setEditingReviewId] = useState(null);
   const [editingText, setEditingText] = useState("");
@@ -108,6 +110,20 @@ export default function TitleDetailPage() {
       showToast(`Saved as "${libraryStatus}"`);
     } catch (err) {
       showToast(err.response?.data?.detail || "Could not update library.", "error");
+    }
+  };
+
+  const handleShare = async () => {
+    const shareData = { title: title.title, url: window.location.href };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(shareData.url);
+        showToast("Title link copied.");
+      }
+    } catch (err) {
+      if (err.name !== "AbortError") showToast("Could not share this title.", "error");
     }
   };
 
@@ -276,12 +292,45 @@ export default function TitleDetailPage() {
             )}
 
             {/* Interactive Rating & Library Controls */}
-            <div className="grid gap-4 border-t border-white/10 pt-5 sm:grid-cols-2">
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-[#A1A1AA]">
-                  Your Rating {ratingSummary.user_rating ? `(${ratingSummary.user_rating}/10)` : "(1–10)"}
-                </p>
-                <div className="flex flex-wrap gap-1">
+            <div className="space-y-3 border-t border-white/10 pt-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRatingPickerOpen((open) => !open)}
+                  aria-expanded={ratingPickerOpen}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#8B5CF6] px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-110"
+                >
+                  <Star className="h-4 w-4" />
+                  {ratingSummary.user_rating ? `Your rating · ${ratingSummary.user_rating}/10` : "Rate this title"}
+                </button>
+                <select
+                  value={libraryStatus}
+                  onChange={(e) => setLibraryStatus(e.target.value)}
+                  aria-label="Library status"
+                  className="min-w-36 rounded-xl border border-white/10 bg-[#0B0B0F] px-3 py-2.5 text-sm text-white outline-none focus:border-[#8B5CF6]"
+                >
+                  {statusOptions.map((st) => <option key={st} value={st}>{st}</option>)}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleAddLibrary}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#14141B] px-4 py-2.5 text-sm font-semibold text-white transition hover:border-[#8B5CF6]/60"
+                >
+                  <BookmarkPlus className="h-4 w-4" /> Add to library
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#14141B] px-4 py-2.5 text-sm font-semibold text-white transition hover:border-[#8B5CF6]/60"
+                >
+                  <Share2 className="h-4 w-4" /> Share
+                </button>
+              </div>
+
+              {ratingPickerOpen && (
+                <div className="space-y-2 rounded-xl border border-white/10 bg-[#0B0B0F]/70 p-3">
+                  <p className="text-xs font-medium text-[#A1A1AA]">Choose your rating from 1 to 10</p>
+                  <div className="flex flex-wrap gap-1.5">
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
                     <button
                       key={num}
@@ -292,38 +341,14 @@ export default function TitleDetailPage() {
                           ? "bg-[#8B5CF6] text-white"
                           : "border border-white/10 bg-[#0B0B0F] text-[#A1A1AA] hover:border-[#8B5CF6]/60 hover:text-white"
                       }`}
+                      aria-label={`Rate ${num} out of 10`}
                     >
                       {num}
                     </button>
                   ))}
+                  </div>
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-[#A1A1AA]">Add to Watchlist / Backlog</p>
-                <div className="flex gap-2">
-                  <select
-                    value={libraryStatus}
-                    onChange={(e) => setLibraryStatus(e.target.value)}
-                    aria-label="Library status"
-                    className="flex-1 rounded-xl border border-white/10 bg-[#0B0B0F] px-3 py-2 text-xs text-white outline-none focus:border-[#8B5CF6]"
-                  >
-                    {statusOptions.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={handleAddLibrary}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#38BDF8] px-4 py-2 text-xs font-semibold text-[#0B0B0F] transition hover:bg-[#38BDF8]/90"
-                  >
-                    <BookmarkPlus className="h-4 w-4" />
-                    Save
-                  </button>
-                </div>
-              </div>
+              )}
             </div>
           </div>
         </div>

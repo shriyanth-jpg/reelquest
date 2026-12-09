@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Compass, Film, Search, SlidersHorizontal, Tv } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowRight, BookmarkPlus, ChevronLeft, ChevronRight, Compass, Film, Search, SlidersHorizontal, Sparkles, Star, Tv } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import SkeletonCard from "../components/SkeletonCard";
 import TitleCard from "../components/TitleCard";
-import { fetchTitles, searchTitles } from "../services/api";
+import { addToLibrary, fetchTitles, searchTitles } from "../services/api";
+
+const GENRE_SUGGESTIONS = ["Sci-Fi", "Action", "Drama", "Thriller", "Adventure", "Mystery", "Fantasy", "Comedy"];
 
 const MEDIA_TABS = [
   { id: "all", label: "All Titles", icon: Compass },
@@ -13,6 +17,8 @@ const MEDIA_TABS = [
 
 export default function ExplorePage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const [query, setQuery] = useState(searchParams.get("q") || "");
   const [debouncedQuery, setDebouncedQuery] = useState(searchParams.get("q") || "");
   const [mediaType, setMediaType] = useState(searchParams.get("media") || "all");
@@ -26,6 +32,9 @@ export default function ExplorePage() {
   const [totalPages, setTotalPages] = useState(1);
   const [sourceStatus, setSourceStatus] = useState("ok");
   const [loading, setLoading] = useState(true);
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
+
+  const spotlight = items.length ? items[spotlightIndex % items.length] : null;
 
   useEffect(() => {
     const nextQ = searchParams.get("q") || "";
@@ -82,6 +91,10 @@ export default function ExplorePage() {
     };
   }, [debouncedQuery, mediaType, genre, year, minRating, sortBy, page]);
 
+  useEffect(() => {
+    setSpotlightIndex(0);
+  }, [debouncedQuery, mediaType, genre, year, minRating, sortBy, page]);
+
   const handleMediaChange = (nextMedia) => {
     setMediaType(nextMedia);
     setPage(1);
@@ -89,6 +102,29 @@ export default function ExplorePage() {
     if (nextMedia === "all") nextParams.delete("media");
     else nextParams.set("media", nextMedia);
     setSearchParams(nextParams, { replace: true });
+  };
+
+  const handleSurpriseMe = () => {
+    if (items.length < 2) {
+      showToast("Browse a few more titles to get a fresh pick.", "error");
+      return;
+    }
+    const choices = items.map((_, index) => index).filter((index) => index !== spotlightIndex);
+    setSpotlightIndex(choices[Math.floor(Math.random() * choices.length)]);
+  };
+
+  const handleSaveSpotlight = async () => {
+    if (!user) {
+      showToast("Sign in to add a pick to your library.", "error");
+      return;
+    }
+    if (!spotlight) return;
+    try {
+      await addToLibrary(spotlight.id, "Want to Watch");
+      showToast(`Added “${spotlight.title}” to your library.`);
+    } catch (err) {
+      showToast(err.response?.data?.detail || "Could not save this title.", "error");
+    }
   };
 
   return (
@@ -120,6 +156,48 @@ export default function ExplorePage() {
         </div>
       </div>
 
+      {!loading && !debouncedQuery && spotlight && (
+        <section aria-label="Featured suggestion" className="relative isolate overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#14141B]">
+          {spotlight.backdrop_url && (
+            <img src={spotlight.backdrop_url} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-45" />
+          )}
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#84131d] via-[#84131d]/90 to-[#111014]/55" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#111014]/70 via-transparent to-transparent" />
+          <div className="grid min-h-[360px] gap-8 p-6 sm:p-9 lg:grid-cols-[1fr_auto] lg:items-end lg:p-12">
+            <div className="max-w-2xl space-y-5">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#f3eee8]">
+                <Sparkles className="h-4 w-4" /> A suggestion for your next watch
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <span className="rounded-full bg-black/30 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">{spotlight.media_type === "series" ? "Series" : "Film"}</span>
+                {spotlight.genres?.slice(0, 2).map((tag) => <span key={tag} className="rounded-full border border-white/20 bg-black/20 px-3 py-1 text-xs text-white">{tag}</span>)}
+              </div>
+              <h2 className="max-w-2xl text-5xl font-black uppercase leading-[0.9] text-white sm:text-6xl">{spotlight.title}</h2>
+              <p className="max-w-xl text-sm leading-6 text-white/80 sm:text-base">
+                {spotlight.description?.slice(0, 190) || "A handpicked story to add to your next movie night."}{spotlight.description?.length > 190 ? "…" : ""}
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link to={`/title/${spotlight.id}`} className="inline-flex items-center gap-2 rounded-full bg-[#8B5CF6] px-5 py-3 text-sm font-bold text-white transition hover:brightness-110">
+                  Explore this pick <ArrowRight className="h-4 w-4" />
+                </Link>
+                <button type="button" onClick={handleSaveSpotlight} className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-5 py-3 text-sm font-semibold text-white transition hover:bg-black/50">
+                  <BookmarkPlus className="h-4 w-4" /> Add to library
+                </button>
+                <button type="button" onClick={handleSurpriseMe} className="rounded-full px-4 py-3 text-sm font-semibold text-white/85 transition hover:text-white" aria-label="Pick another suggestion">
+                  Surprise me ↻
+                </button>
+              </div>
+              {spotlight.metadata_rating != null && <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80"><Star className="h-3.5 w-3.5 fill-[#38BDF8] text-[#38BDF8]" />{Number(spotlight.metadata_rating).toFixed(1)} / 10</div>}
+            </div>
+            <div className="flex items-center justify-between gap-4 lg:justify-end">
+              <button type="button" disabled={items.length < 2} onClick={() => setSpotlightIndex((index) => (index - 1 + items.length) % items.length)} className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/30 text-white transition hover:bg-black/60 disabled:opacity-40" aria-label="Previous suggestion"><ChevronLeft className="h-5 w-5" /></button>
+              <span className="min-w-16 text-center text-xs font-bold tracking-widest text-white">{String(spotlightIndex + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}</span>
+              <button type="button" disabled={items.length < 2} onClick={() => setSpotlightIndex((index) => (index + 1) % items.length)} className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/30 text-white transition hover:bg-black/60 disabled:opacity-40" aria-label="Next suggestion"><ChevronRight className="h-5 w-5" /></button>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Media Type Tabs */}
       <div className="flex flex-wrap gap-2">
         {MEDIA_TABS.map(({ id, label, icon: Icon }) => (
@@ -136,6 +214,13 @@ export default function ExplorePage() {
             <Icon className="h-4 w-4" />
             {label}
           </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2" aria-label="Quick genre suggestions">
+        <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">Pick a mood</span>
+        {GENRE_SUGGESTIONS.map((item) => (
+          <button key={item} type="button" onClick={() => { setGenre(genre === item ? "" : item); setPage(1); }} aria-pressed={genre === item} className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${genre === item ? "border-[#8B5CF6] bg-[#8B5CF6] text-white" : "border-white/10 bg-[#14141B] text-[#A1A1AA] hover:border-white/25 hover:text-white"}`}>{item}</button>
         ))}
       </div>
 

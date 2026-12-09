@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertCircle, ArrowRight, Compass, Film, Library, Sparkles, Tv } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, BookmarkPlus, Compass, Film, Library, Sparkles, Star, Tv } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import SkeletonCard from "../components/SkeletonCard";
 import TitleCard from "../components/TitleCard";
-import { fetchForYouRecommendations, fetchTrendingMovies, fetchTrendingSeries } from "../services/api";
+import { addToLibrary, fetchForYouRecommendations, fetchTrendingMovies, fetchTrendingSeries } from "../services/api";
 
 const GENRES = [
   "Sci-Fi",
@@ -53,12 +55,15 @@ function MediaRow({ title, icon: Icon, items, loading, missingKeyMessage, explor
 }
 
 export default function HomePage({ apiStatus }) {
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const [movies, setMovies] = useState([]);
   const [series, setSeries] = useState([]);
   const [recommended, setRecommended] = useState([]);
   const [recStrategy, setRecStrategy] = useState("");
   const [loading, setLoading] = useState(true);
   const [statuses, setStatuses] = useState({});
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -84,87 +89,96 @@ export default function HomePage({ apiStatus }) {
     };
   }, []);
 
-  const featured = movies[0] || series[0] || null;
+  const suggestionPool = [...recommended.map((rec) => rec.title), ...movies, ...series].filter(
+    (item, index, all) => item && all.findIndex((candidate) => candidate.id === item.id) === index
+  );
+  const featured = suggestionPool.length ? suggestionPool[spotlightIndex % suggestionPool.length] : null;
+
+  const changeSpotlight = (direction) => {
+    if (suggestionPool.length < 2) return;
+    setSpotlightIndex((index) => (index + direction + suggestionPool.length) % suggestionPool.length);
+  };
+
+  const surpriseSpotlight = () => {
+    if (suggestionPool.length < 2) return;
+    const choices = suggestionPool.map((_, index) => index).filter((index) => index !== spotlightIndex);
+    setSpotlightIndex(choices[Math.floor(Math.random() * choices.length)]);
+  };
+
+  const saveFeatured = async () => {
+    if (!user) {
+      showToast("Sign in to add a pick to your library.", "error");
+      return;
+    }
+    if (!featured) return;
+    try {
+      await addToLibrary(featured.id, "Want to Watch");
+      showToast(`Added “${featured.title}” to your library.`);
+    } catch (err) {
+      showToast(err.response?.data?.detail || "Could not save this title.", "error");
+    }
+  };
 
   return (
     <div className="mx-auto max-w-7xl space-y-16 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-      <section className="relative isolate grid min-h-[440px] overflow-hidden rounded-[2rem] border border-white/10 bg-[#14141B] p-7 sm:p-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:p-14">
+      <section aria-label="Cinematic suggestions" className="relative isolate overflow-hidden rounded-[2rem] border border-white/10 bg-[#14141B]">
         {featured?.backdrop_url && (
-          <div className="absolute inset-0 -z-10 opacity-20">
-            <img src={featured.backdrop_url} alt="" className="h-full w-full object-cover saturate-50" />
+          <div className="absolute inset-0 -z-20">
+            <img src={featured.backdrop_url} alt="" className="h-full w-full object-cover opacity-50 saturate-75" />
           </div>
         )}
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#84131d] via-[#a91823]/95 to-transparent" />
-        <div className="relative z-10 max-w-2xl space-y-6">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5CF6]">
-            <Sparkles className="h-4 w-4" />
-            <span>{featured ? `In the spotlight · ${featured.title}` : "The good stuff, all in one place"}</span>
-          </div>
-
-          <h1 className="max-w-xl text-6xl font-black uppercase leading-[0.84] text-white sm:text-7xl lg:text-8xl">
-            STORIES<br/>THAT <span className="text-black">STICK.</span>
-          </h1>
-
-          <p className="max-w-lg text-base leading-7 text-[#A1A1AA] sm:text-lg">
-            {featured?.description
-              ? featured.description.slice(0, 180) + (featured.description.length > 180 ? "..." : "")
-              : "Movies, series and original voices for people who love pop culture."}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#84131d] via-[#84131d]/90 to-[#111014]/35" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#111014]/75 via-transparent to-transparent" />
+        <div className="grid min-h-[530px] gap-8 p-6 sm:p-9 lg:grid-cols-[1fr_auto] lg:items-end lg:p-12">
+          <div className="relative z-10 max-w-3xl space-y-5">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#f3eee8]">
+              <Sparkles className="h-4 w-4" /> YOUR NEXT FAVORITE STARTS HERE
+            </div>
             {featured ? (
-              <Link
-                to={`/title/${featured.id}`}
-                className="inline-flex items-center gap-2 rounded-full bg-[#8B5CF6] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#7C3AED]"
-              >
-                Meet the pick
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+              <>
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded-full bg-black/30 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">{featured.media_type === "series" ? "TV Series" : "Film"}</span>
+                  {featured.genres?.slice(0, 2).map((genre) => <span key={genre} className="rounded-full border border-white/20 bg-black/20 px-3 py-1 text-xs text-white">{genre}</span>)}
+                  {featured.metadata_rating != null && <span className="inline-flex items-center gap-1 rounded-full bg-black/30 px-3 py-1 text-xs font-semibold text-white"><Star className="h-3 w-3 fill-[#38BDF8] text-[#38BDF8]" />{Number(featured.metadata_rating).toFixed(1)}</span>}
+                </div>
+                <h1 className="max-w-3xl text-5xl font-black uppercase leading-[0.9] text-white sm:text-6xl lg:text-7xl">{featured.title}</h1>
+                <p className="max-w-2xl text-sm leading-6 text-white/85 sm:text-base">
+                  {featured.description?.slice(0, 190) || "A handpicked story to add to your next movie night."}{featured.description?.length > 190 ? "…" : ""}
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link to={`/title/${featured.id}`} className="inline-flex items-center gap-2 rounded-full bg-[#8B5CF6] px-5 py-3 text-sm font-bold text-white transition hover:brightness-110">
+                    Explore this pick <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <button type="button" onClick={saveFeatured} className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-5 py-3 text-sm font-semibold text-white transition hover:bg-black/50">
+                    <BookmarkPlus className="h-4 w-4" /> Add to library
+                  </button>
+                  <button type="button" onClick={surpriseSpotlight} disabled={suggestionPool.length < 2} className="rounded-full px-4 py-3 text-sm font-semibold text-white/90 transition hover:text-white disabled:opacity-50">Surprise me ↻</button>
+                </div>
+              </>
             ) : (
-              <Link
-                to="/explore"
-                className="inline-flex items-center gap-2 rounded-full bg-[#8B5CF6] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#7C3AED]"
-              >
-                Explore the collection
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+              <>
+                <h1 className="max-w-xl text-6xl font-black uppercase leading-[0.84] text-white sm:text-7xl lg:text-8xl">THE REEL PICK</h1>
+                <p className="max-w-lg text-base leading-7 text-white/80 sm:text-lg">Movies, series and original voices for people who love pop culture.</p>
+                <Link to="/explore" className="inline-flex items-center gap-2 rounded-full bg-[#8B5CF6] px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110">Explore the collection <ArrowRight className="h-4 w-4" /></Link>
+              </>
             )}
-            <Link
-              to="/library"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#0B0B0F] px-6 py-3 text-sm font-semibold text-white transition hover:border-[#38BDF8]/60"
-            >
-              <Library className="h-4 w-4 text-[#8B5CF6]" />
-              Your library
-            </Link>
+            <div className="flex items-center gap-2 pt-1 text-xs text-white/75">
+              <span className={`h-1.5 w-1.5 rounded-full ${apiStatus?.connected ? "bg-emerald-400" : "bg-amber-400"}`} />
+              <span>{apiStatus?.connected ? "Your discovery space is ready" : "Connecting to your discovery space"}</span>
+            </div>
           </div>
-
-          <div className="flex items-center gap-2 pt-2 text-xs text-[#A1A1AA]">
-            <span className={`h-1.5 w-1.5 rounded-full ${apiStatus?.connected ? "bg-emerald-500" : "bg-amber-500"}`} />
-            <span>
-              {apiStatus?.connected ? "Your discovery space is ready" : "Connecting to your discovery space"}
-            </span>
-          </div>
+          {featured && <div className="relative z-10 flex items-center justify-between gap-3 lg:justify-end">
+            <button type="button" onClick={() => changeSpotlight(-1)} disabled={suggestionPool.length < 2} aria-label="Previous suggestion" className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/30 text-white transition hover:bg-black/60 disabled:opacity-50"><ArrowLeft className="h-5 w-5" /></button>
+            <span className="min-w-16 text-center text-xs font-bold tracking-widest text-white">{String((spotlightIndex % suggestionPool.length) + 1).padStart(2, "0")} / {String(suggestionPool.length).padStart(2, "0")}</span>
+            <button type="button" onClick={() => changeSpotlight(1)} disabled={suggestionPool.length < 2} aria-label="Next suggestion" className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/30 text-white transition hover:bg-black/60 disabled:opacity-50"><ArrowRight className="h-5 w-5" /></button>
+          </div>}
         </div>
-
-        <div className="relative hidden h-72 items-center justify-center lg:flex">
-          <div className="absolute h-64 w-64 rounded-full border border-[#8B5CF6]/20" />
-          <div className="absolute h-48 w-48 rounded-full border border-[#8B5CF6]/20" />
-          <div className="absolute h-32 w-32 rounded-full bg-[#8B5CF6]/10 blur-2xl" />
-          <div className="relative grid grid-cols-2 gap-3">
-            <div className="flex h-32 w-32 -translate-y-5 flex-col justify-between rounded-2xl border border-white/15 bg-[#14141B]/90 p-4 shadow-xl">
-              <Film className="h-5 w-5 text-[#8B5CF6]" />
-              <span className="text-xs font-medium uppercase tracking-[0.16em] text-white">Films</span>
-            </div>
-            <div className="flex h-32 w-32 translate-y-6 flex-col justify-between rounded-2xl border border-white/15 bg-[#14141B]/90 p-4 shadow-xl">
-              <Tv className="h-5 w-5 text-[#38BDF8]" />
-              <span className="text-xs font-medium uppercase tracking-[0.16em] text-white">Series</span>
-            </div>
-            <div className="col-span-2 mx-auto flex h-24 w-40 -translate-y-2 flex-col justify-between rounded-2xl border border-white/15 bg-[#14141B]/90 p-4 shadow-xl">
-              <Tv className="h-5 w-5 text-[#38BDF8]" />
-              <span className="text-xs font-medium uppercase tracking-[0.16em] text-white">Series</span>
-            </div>
-          </div>
-        </div>
+        {suggestionPool.length > 1 && <div className="relative z-10 grid grid-cols-2 gap-2 border-t border-white/10 bg-black/20 p-4 sm:grid-cols-4 sm:gap-3 sm:px-8 sm:py-5">
+          {suggestionPool.slice(0, 4).map((item, index) => <button key={`${item.media_type}-${item.id}`} type="button" onClick={() => setSpotlightIndex(index)} aria-label={`Show ${item.title}`} aria-pressed={index === spotlightIndex} className={`group flex min-w-0 items-center gap-3 rounded-xl border p-2 text-left transition ${index === spotlightIndex ? "border-[#8B5CF6] bg-white/10" : "border-white/10 bg-black/20 hover:border-white/30"}`}>
+            <span className="h-14 w-11 shrink-0 overflow-hidden rounded-md bg-[#14141B]">{item.poster_url && <img src={item.poster_url} alt="" className="h-full w-full object-cover" />}</span>
+            <span className="min-w-0"><span className="block truncate text-[10px] uppercase tracking-wide text-white/65">{item.media_type === "series" ? "Series" : "Film"}</span><span className="block truncate text-xs font-bold text-white">{item.title}</span></span>
+          </button>)}
+        </div>}
       </section>
 
       <section className="space-y-4">

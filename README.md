@@ -77,7 +77,12 @@ JWT_SECRET_KEY=replace-with-a-32-plus-character-random-secret
 TMDB_API_KEY=your_tmdb_api_key
 RAWG_API_KEY=your_rawg_api_key
 CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your_server_only_service_role_key
+SUPABASE_FILM_BUCKET=short-films
 ```
+
+For direct short-film uploads, create a **public** Supabase Storage bucket named `short-films`, allow MP4, WebM, MOV, and MKV video types, and set the bucket file limit to 50 MB. Keep `SUPABASE_SERVICE_ROLE_KEY` only in the backend environment; never add it to Vite variables.
 
 ### 2. Backend
 ```powershell
@@ -128,7 +133,7 @@ npm.cmd test
 ### 2. Backend (Render)
 1. Push this repository to GitHub.
 2. Create a new **Blueprint** or **Web Service** on Render using `render.yaml` (root directory: `backend`).
-3. Set `DATABASE_URL`, `TMDB_API_KEY`, `RAWG_API_KEY`, `JWT_SECRET_KEY`, and `CORS_ORIGINS` (your Vercel domain).
+3. Set `DATABASE_URL`, `TMDB_API_KEY`, `JWT_SECRET_KEY`, `CORS_ORIGINS` (your Vercel domain), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_FILM_BUCKET` in Render.
 4. Verify `https://<your-render-service>.onrender.com/api/health` returns `"status": "ok"` and `"connected": true`.
 
 ### 3. Frontend (Vercel)

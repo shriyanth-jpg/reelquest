@@ -1,13 +1,18 @@
 """Short-film creator and critic community."""
 from datetime import datetime, timezone
-from urllib.parse import urlparse, parse_qs
+from pathlib import Path
+import re
+from urllib.parse import urlparse, parse_qs, quote
+from uuid import uuid4
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
 from app.core.security import get_current_user, get_optional_current_user
+from app.core.config import get_settings
 from app.db.database import Base, get_db
 from app.models import User
 
@@ -46,6 +51,17 @@ class FilmSubmission(BaseModel):
     video_url: HttpUrl
     genre: str = Field(min_length=2, max_length=60)
 
+class FilmUploadRequest(BaseModel):
+    filename: str = Field(min_length=1, max_length=180)
+    content_type: str = Field(pattern="^video/(mp4|webm|quicktime|x-matroska)$")
+    size: int = Field(gt=0, le=50 * 1024 * 1024)
+
+class FilmUploadResponse(BaseModel):
+    path: str
+    token: str
+    upload_url: HttpUrl
+    public_url: HttpUrl
+
 class CritiqueSubmission(BaseModel):
     rating: int = Field(ge=1, le=10)
     critique: str = Field(min_length=20, max_length=3000)
@@ -64,7 +80,52 @@ def embed_url(value: str) -> str:
     if host == "vimeo.com" or host.endswith(".vimeo.com"):
         key = parsed.path.strip("/").split("/")[-1]
         if key.isdigit(): return "https://player.vimeo.com/video/" + key
+    settings = get_settings()
+    storage_host = (urlparse(settings.SUPABASE_URL).hostname or "").lower()
+    public_prefix = f"/storage/v1/object/public/{settings.SUPABASE_FILM_BUCKET}/films/"
+    if storage_host and host == storage_host and parsed.path.startswith(public_prefix):
+        return value
     raise HTTPException(status_code=422, detail="Use a YouTube or Vimeo film link.")
+
+@router.post("/upload-url", response_model=FilmUploadResponse)
+async def create_film_upload_url(
+    payload: FilmUploadRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Create a one-use upload URL; video bytes go directly from browser to Storage."""
+    settings = get_settings()
+    if not settings.SUPABASE_URL or not settings.SUPABASE_SERVICE_ROLE_KEY:
+        raise HTTPException(status_code=503, detail="Video uploads are not configured yet. Set Supabase Storage credentials on the backend.")
+
+    safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(payload.filename).name).strip("._") or "short-film"
+    path = f"films/{current_user.id}/{uuid4().hex}_{safe_name}"
+    bucket = settings.SUPABASE_FILM_BUCKET
+    encoded_path = "/".join(quote(part, safe="") for part in path.split("/"))
+    encoded_bucket = quote(bucket, safe="")
+    base_url = settings.SUPABASE_URL.rstrip("/")
+    endpoint = f"{base_url}/storage/v1/object/upload/sign/{encoded_bucket}/{encoded_path}"
+    headers = {
+        "apikey": settings.SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
+        "Content-Type": "application/json",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            response = await client.post(endpoint, headers=headers, json={"upsert": False})
+            response.raise_for_status()
+            signed = response.json()
+    except httpx.HTTPStatusError as exc:
+        detail = "Supabase Storage could not create an upload link. Check that the short-films bucket exists."
+        raise HTTPException(status_code=502, detail=detail) from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Could not reach Supabase Storage.") from exc
+
+    token = signed.get("token")
+    if not token:
+        raise HTTPException(status_code=502, detail="Supabase Storage returned no upload token.")
+    upload_url = f"{endpoint}?token={token}"
+    public_url = f"{base_url}/storage/v1/object/public/{encoded_bucket}/{encoded_path}"
+    return FilmUploadResponse(path=path, token=token, upload_url=upload_url, public_url=public_url)
 
 def film_card(db: Session, film: ShortFilm) -> dict:
     avg, count = db.query(func.avg(FilmCritique.rating), func.count(FilmCritique.id)).filter(FilmCritique.film_id == film.id).first()
