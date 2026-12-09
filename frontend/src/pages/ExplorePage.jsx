@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Compass, Film, Gamepad2, Search, SlidersHorizontal, Tv } from "lucide-react";
+import { ChevronLeft, ChevronRight, Compass, Film, Search, SlidersHorizontal, Tv } from "lucide-react";
 import SkeletonCard from "../components/SkeletonCard";
 import TitleCard from "../components/TitleCard";
 import { fetchTitles, searchTitles } from "../services/api";
@@ -9,7 +9,6 @@ const MEDIA_TABS = [
   { id: "all", label: "All Titles", icon: Compass },
   { id: "movie", label: "Movies", icon: Film },
   { id: "series", label: "TV Series", icon: Tv },
-  { id: "game", label: "Video Games", icon: Gamepad2 },
 ];
 
 export default function ExplorePage() {
@@ -20,7 +19,6 @@ export default function ExplorePage() {
   const [genre, setGenre] = useState(searchParams.get("genre") || "");
   const [year, setYear] = useState("");
   const [minRating, setMinRating] = useState("");
-  const [platform, setPlatform] = useState("");
   const [sortBy, setSortBy] = useState("popular");
   const [page, setPage] = useState(1);
 
@@ -59,7 +57,6 @@ export default function ExplorePage() {
           genre: genre || undefined,
           year: year || undefined,
           min_rating: minRating ? Number(minRating) : undefined,
-          platform: mediaType === "game" && platform ? platform : undefined,
           sort_by: sortBy,
           page,
         });
@@ -83,7 +80,7 @@ export default function ExplorePage() {
     return () => {
       active = false;
     };
-  }, [debouncedQuery, mediaType, genre, year, minRating, platform, sortBy, page]);
+  }, [debouncedQuery, mediaType, genre, year, minRating, sortBy, page]);
 
   const handleMediaChange = (nextMedia) => {
     setMediaType(nextMedia);
@@ -100,7 +97,7 @@ export default function ExplorePage() {
         <div>
           <h1 className="text-3xl font-bold text-white">Explore</h1>
           <p className="mt-1 text-sm text-[#A1A1AA]">
-            Unified discovery across movies, TV series, and video games.
+            Discover movies and series picked for your taste.
           </p>
         </div>
 
@@ -191,23 +188,6 @@ export default function ExplorePage() {
             placeholder="Min rating"
             className="w-full rounded-xl border border-white/10 bg-[#0B0B0F] px-3 py-2 text-sm text-white placeholder-[#A1A1AA] outline-none focus:border-[#8B5CF6]"
           />
-          {mediaType === "game" && (
-            <select
-              value={platform}
-              onChange={(e) => {
-                setPlatform(e.target.value);
-                setPage(1);
-              }}
-              aria-label="Game platform"
-              className="rounded-xl border border-white/10 bg-[#0B0B0F] px-2.5 py-2 text-xs text-white outline-none focus:border-[#8B5CF6]"
-            >
-              <option value="">All Platforms</option>
-              <option value="4">PC</option>
-              <option value="187">PS5</option>
-              <option value="186">Xbox Series</option>
-              <option value="7">Switch</option>
-            </select>
-          )}
         </div>
       </div>
 
@@ -254,7 +234,7 @@ export default function ExplorePage() {
           <h2 className="mt-4 text-lg font-semibold text-white">No matching titles found</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-[#A1A1AA]">
             {sourceStatus.includes("key_missing")
-              ? "Configure TMDB_API_KEY and RAWG_API_KEY in backend/.env to fetch live movies, series, and games."
+              ? "Configure TMDB_API_KEY in backend/.env to fetch live movies and series."
               : "Try adjusting your search query or filter criteria."}
           </p>
         </div>

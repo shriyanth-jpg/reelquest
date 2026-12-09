@@ -4,7 +4,6 @@ import { Star } from "lucide-react";
 const MEDIA_BADGE = {
   movie: "Movie",
   series: "TV Series",
-  game: "Game",
 };
 
 export default function TitleCard({ item }) {

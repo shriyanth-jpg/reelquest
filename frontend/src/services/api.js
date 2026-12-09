@@ -79,9 +79,18 @@ export async function fetchTrendingSeries(page = 1) {
   return data;
 }
 
-export async function fetchTrendingGames(page = 1) {
-  const { data } = await api.get("/games/trending", { params: { page } });
+export async function fetchCommunitySeries(mine = false) {
+  const { data } = await api.get("/series-submissions", { params: mine ? { mine: true } : {} });
   return data;
+}
+
+export async function createCommunitySeries(payload) {
+  const { data } = await api.post("/series-submissions", payload);
+  return data;
+}
+
+export async function deleteCommunitySeries(id) {
+  await api.delete(`/series-submissions/${id}`);
 }
 
 // Ratings
@@ -120,7 +129,7 @@ export async function toggleReviewLike(reviewId) {
   return data;
 }
 
-// Library (Watchlist & Game Backlog)
+// Personal movie and TV series watchlist
 export async function fetchLibrary(params = {}) {
   const { data } = await api.get("/library", { params });
   return data;

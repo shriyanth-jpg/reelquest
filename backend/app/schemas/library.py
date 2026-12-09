@@ -1,4 +1,4 @@
-"""Pydantic schemas for watchlists and game backlogs."""
+"""Pydantic schemas for movie and TV series watchlists."""
 
 from datetime import datetime
 
@@ -9,7 +9,6 @@ from app.schemas.title import TitleCardSchema
 VALID_STATUSES_BY_MEDIA = {
     "movie": ["Want to Watch", "Currently Watching", "Watched"],
     "series": ["Want to Watch", "Currently Watching", "Completed", "Dropped"],
-    "game": ["Want to Play", "Currently Playing", "Completed", "Abandoned"],
 }
 
 

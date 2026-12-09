@@ -6,7 +6,7 @@ export default function Footer() {
           <span className="font-semibold tracking-[0.12em] text-white">REELQUEST</span>
           <span className="ml-2">A little more intention in what you watch and play.</span>
         </p>
-        <p>Films · Series · Games</p>
+        <p>Films · Series · Pop culture</p>
       </div>
     </footer>
   );

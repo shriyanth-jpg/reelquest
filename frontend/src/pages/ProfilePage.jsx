@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Film, Gamepad2, MessageSquare, Star, Tv, User } from "lucide-react";
+import { Check, Film, MessageSquare, Star, Tv, User } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { fetchUserProfile, updateUserProfile } from "../services/api";
 
@@ -13,7 +13,6 @@ export default function ProfilePage() {
   const [bio, setBio] = useState("");
   const [profileImage, setProfileImage] = useState("");
   const [genresText, setGenresText] = useState("");
-  const [platformsText, setPlatformsText] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
 
   useEffect(() => {
@@ -25,7 +24,6 @@ export default function ProfilePage() {
         setBio(data.bio || "");
         setProfileImage(data.profile_image || "");
         setGenresText((data.favourite_genres || []).join(", "));
-        setPlatformsText((data.favourite_platforms || []).join(", "));
       })
       .finally(() => setLoading(false));
   }, [user?.username]);
@@ -37,7 +35,6 @@ export default function ProfilePage() {
       bio,
       profile_image: profileImage,
       favourite_genres: genresText.split(",").map((s) => s.trim()).filter(Boolean),
-      favourite_platforms: platformsText.split(",").map((s) => s.trim()).filter(Boolean),
     });
     setProfile(updated);
     setEditing(false);
@@ -71,7 +68,7 @@ export default function ProfilePage() {
             <div>
               <h1 className="text-2xl font-bold text-white">{profile.username}</h1>
               <p className="mt-1 text-sm text-[#A1A1AA]">
-                {profile.bio || "No bio yet. Tell the community what you love to watch and play."}
+                {profile.bio || "No bio yet. Tell the community what you love to watch."}
               </p>
             </div>
           </div>
@@ -102,7 +99,7 @@ export default function ProfilePage() {
                 className="w-full rounded-xl border border-white/10 bg-[#0B0B0F] p-3 text-sm text-white outline-none focus:border-[#8B5CF6]"
               />
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#A1A1AA]">Avatar Image URL</label>
                 <input
@@ -119,17 +116,7 @@ export default function ProfilePage() {
                   type="text"
                   value={genresText}
                   onChange={(e) => setGenresText(e.target.value)}
-                  placeholder="Sci-Fi, RPG, Thriller"
-                  className="w-full rounded-xl border border-white/10 bg-[#0B0B0F] px-3 py-2 text-sm text-white outline-none focus:border-[#8B5CF6]"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[#A1A1AA]">Favourite Platforms (comma-separated)</label>
-                <input
-                  type="text"
-                  value={platformsText}
-                  onChange={(e) => setPlatformsText(e.target.value)}
-                  placeholder="PC, PS5, Switch"
+                  placeholder="Sci-Fi, Thriller"
                   className="w-full rounded-xl border border-white/10 bg-[#0B0B0F] px-3 py-2 text-sm text-white outline-none focus:border-[#8B5CF6]"
                 />
               </div>
@@ -149,16 +136,11 @@ export default function ProfilePage() {
               {g}
             </span>
           ))}
-          {profile.favourite_platforms?.map((p) => (
-            <span key={p} className="rounded-full bg-[#38BDF8]/15 px-3 py-1 text-xs font-medium text-[#38BDF8]">
-              {p}
-            </span>
-          ))}
         </div>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-white/10 bg-[#14141B] p-4">
           <MessageSquare className="h-4 w-4 text-[#8B5CF6]" />
           <p className="mt-2 text-2xl font-bold text-white">{profile.stats.review_count}</p>
@@ -179,22 +161,14 @@ export default function ProfilePage() {
           <p className="mt-2 text-2xl font-bold text-white">{profile.stats.completed_series}</p>
           <p className="text-xs text-[#A1A1AA]">Completed Series</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#14141B] p-4">
-          <Gamepad2 className="h-4 w-4 text-[#8B5CF6]" />
-          <p className="mt-2 text-2xl font-bold text-white">{profile.stats.completed_games}</p>
-          <p className="text-xs text-[#A1A1AA]">Completed Games</p>
-        </div>
       </div>
 
-      {/* Favourite Movies, Series & Games */}
-      {(profile.favourite_movies?.length > 0 ||
-        profile.favourite_series?.length > 0 ||
-        profile.favourite_games?.length > 0) && (
-        <div className="grid gap-4 md:grid-cols-3">
+      {/* Favourite movies and series */}
+      {(profile.favourite_movies?.length > 0 || profile.favourite_series?.length > 0) && (
+        <div className="grid gap-4 md:grid-cols-2">
           {[
             { label: "Favourite Movies", items: profile.favourite_movies || [] },
             { label: "Favourite TV Series", items: profile.favourite_series || [] },
-            { label: "Favourite Games", items: profile.favourite_games || [] },
           ].map((group) => (
             <div key={group.label} className="rounded-2xl border border-white/10 bg-[#14141B] p-5 space-y-3">
               <h2 className="text-sm font-bold text-white">{group.label}</h2>

@@ -41,7 +41,7 @@ export default function RegisterPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-white">Create account</h1>
-            <p className="text-xs text-[#A1A1AA]">Start tracking movies, series &amp; games</p>
+            <p className="text-xs text-[#A1A1AA]">Join the movies and series community</p>
           </div>
         </div>
 

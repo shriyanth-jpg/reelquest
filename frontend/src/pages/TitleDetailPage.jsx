@@ -6,7 +6,6 @@ import {
   Calendar,
   Clock,
   Edit3,
-  Gamepad2,
   Heart,
   Star,
   Trash2,
@@ -31,7 +30,6 @@ import TitleCard from "../components/TitleCard";
 const STATUS_OPTIONS = {
   movie: ["Want to Watch", "Currently Watching", "Watched"],
   series: ["Want to Watch", "Currently Watching", "Completed", "Dropped"],
-  game: ["Want to Play", "Currently Playing", "Completed", "Abandoned"],
 };
 
 export default function TitleDetailPage() {
@@ -267,23 +265,11 @@ export default function TitleDetailPage() {
               {title.description || "No overview available for this title."}
             </p>
 
-            {title.platforms?.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <Gamepad2 className="h-4 w-4 text-[#38BDF8]" />
-                <span className="font-medium text-white">Platforms:</span>
-                {title.platforms.map((p) => (
-                  <span key={p} className="rounded-lg bg-white/5 px-2.5 py-1 text-[#A1A1AA]">
-                    {p}
-                  </span>
-                ))}
-              </div>
-            )}
-
             {title.cast_or_developers?.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <Users className="h-4 w-4 text-[#8B5CF6]" />
                 <span className="font-medium text-white">
-                  {title.media_type === "game" ? "Developers:" : "Cast:"}
+                  Cast and creators:
                 </span>
                 <span className="text-[#A1A1AA]">{title.cast_or_developers.join(", ")}</span>
               </div>
@@ -368,7 +354,7 @@ export default function TitleDetailPage() {
               minLength={3}
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
-              placeholder="Share your thoughts on the story, visuals, gameplay, or pacing..."
+              placeholder="Share your thoughts on the story, visuals, performances, or pacing..."
               className="w-full rounded-xl border border-white/10 bg-[#0B0B0F] p-3 text-sm text-white placeholder-[#A1A1AA] outline-none focus:border-[#8B5CF6]"
             />
             <button

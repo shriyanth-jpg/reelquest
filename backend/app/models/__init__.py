@@ -42,6 +42,22 @@ class User(Base):
     review_likes = relationship("ReviewLike", back_populates="user", cascade="all, delete-orphan")
     watchlists = relationship("Watchlist", back_populates="user", cascade="all, delete-orphan")
     preferences = relationship("UserPreference", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    series_submissions = relationship("SeriesSubmission", back_populates="creator", cascade="all, delete-orphan")
+
+
+class SeriesSubmission(Base):
+    """Community-created series pitch shared in the library."""
+
+    __tablename__ = "series_submissions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    creator_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(160), nullable=False, index=True)
+    logline: Mapped[str] = mapped_column(String(240), nullable=False)
+    synopsis: Mapped[str] = mapped_column(Text, nullable=False)
+    genre: Mapped[str] = mapped_column(String(60), nullable=False)
+    poster_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    creator = relationship("User", back_populates="series_submissions")
 
 
 class Title(Base):

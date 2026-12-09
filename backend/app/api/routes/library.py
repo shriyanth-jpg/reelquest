@@ -1,4 +1,4 @@
-"""Watchlist and game backlog (My Library) API routes."""
+"""Movie and TV series watchlist API routes."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -45,12 +45,12 @@ def _serialize_entries(db: Session, entries: list[Watchlist]) -> list[LibraryEnt
 
 @router.get("", response_model=list[LibraryEntryResponse])
 def get_library(
-    media_type: str | None = Query(default=None, pattern="^(movie|series|game)$"),
+    media_type: str | None = Query(default=None, pattern="^(movie|series)$"),
     status_filter: str | None = Query(default=None, alias="status"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """List the authenticated user's watchlist and game backlog items."""
+    """List the authenticated user's movie and TV series watchlist."""
     query = (
         db.query(Watchlist)
         .join(Title, Watchlist.title_id == Title.id)

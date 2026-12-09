@@ -67,7 +67,7 @@ export default function Navbar({ apiStatus }) {
             <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 transition group-hover:bg-[#8B5CF6]/20">
               <Film className="h-5 w-5 text-[#8B5CF6]" />
             </div>
-            <span className="text-lg font-semibold tracking-[0.12em] text-white">
+            <span className="font-display text-2xl font-black tracking-[0.08em] text-white">
               REEL<span className="text-[#8B5CF6]">QUEST</span>
             </span>
           </Link>

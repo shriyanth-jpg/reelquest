@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, filmmakers, library, ratings, recommendations, reviews, titles, users
+from app.api.routes import auth, filmmakers, library, ratings, recommendations, reviews, series_submissions, titles, users
 from app.core.config import get_settings
 from app.db.database import Base, check_db_connection, engine
 import app.models  # noqa: F401 - register ORM models before metadata.create_all
@@ -27,7 +27,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="AI-Powered Games, Movies & TV Series Recommendation Platform",
+    description="AI-powered discovery and community for movies and TV series",
     lifespan=lifespan,
 )
 
@@ -46,6 +46,7 @@ app.include_router(titles.router)
 app.include_router(ratings.router)
 app.include_router(reviews.router)
 app.include_router(library.router)
+app.include_router(series_submissions.router)
 app.include_router(recommendations.router)
 
 

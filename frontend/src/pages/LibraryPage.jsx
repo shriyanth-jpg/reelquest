@@ -1,28 +1,51 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Film, Gamepad2, Library, Trash2, Tv } from "lucide-react";
+import { Film, Library, Plus, Trash2, Tv } from "lucide-react";
 import { useToast } from "../context/ToastContext";
-import { fetchLibrary, removeFromLibrary, updateLibraryEntry } from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { createCommunitySeries, deleteCommunitySeries, fetchCommunitySeries, fetchLibrary, removeFromLibrary, updateLibraryEntry } from "../services/api";
 
 const STATUS_MAP = {
   movie: ["Want to Watch", "Currently Watching", "Watched"],
   series: ["Want to Watch", "Currently Watching", "Completed", "Dropped"],
-  game: ["Want to Play", "Currently Playing", "Completed", "Abandoned"],
 };
 
 export default function LibraryPage() {
   const { showToast } = useToast();
+  const { user } = useAuth();
   const [tab, setTab] = useState("movie");
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [community, setCommunity] = useState([]);
+  const [communityTab, setCommunityTab] = useState(false);
+  const [form, setForm] = useState({ title: "", logline: "", synopsis: "", genre: "Drama", poster_url: "" });
+  const [publishing, setPublishing] = useState(false);
 
   useEffect(() => {
     setLoading(true);
-    fetchLibrary()
-      .then((data) => setEntries(data || []))
-      .catch(() => showToast("Could not load your library.", "error"))
+    Promise.all([fetchLibrary(), fetchCommunitySeries()])
+      .then(([data, series]) => { setEntries(data || []); setCommunity(series || []); })
+      .catch(() => showToast("Could not load your library or community series.", "error"))
       .finally(() => setLoading(false));
   }, [showToast]);
+
+  const handlePublish = async (event) => {
+    event.preventDefault();
+    setPublishing(true);
+    try {
+      const created = await createCommunitySeries({ ...form, poster_url: form.poster_url || null });
+      setCommunity((prev) => [created, ...prev]);
+      setForm({ title: "", logline: "", synopsis: "", genre: "Drama", poster_url: "" });
+      showToast("Your series pitch is now in the community library.");
+    } catch (error) {
+      showToast(error.response?.data?.detail || "Could not publish your series pitch.", "error");
+    } finally { setPublishing(false); }
+  };
+
+  const handleDeletePitch = async (id) => {
+    try { await deleteCommunitySeries(id); setCommunity((prev) => prev.filter((item) => item.id !== id)); showToast("Series pitch removed."); }
+    catch { showToast("Could not remove this pitch.", "error"); }
+  };
 
   const handleStatusChange = async (entryId, nextStatus) => {
     try {
@@ -52,9 +75,33 @@ export default function LibraryPage() {
       <div>
         <h1 className="text-3xl font-bold text-white">My Library</h1>
         <p className="mt-1 text-sm text-[#A1A1AA]">
-          Organize your movie watchlist, TV series tracker, and video game backlog.
+          Your watchlist and the community’s original series pitches, in one place.
         </p>
       </div>
+
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setCommunityTab(false)} className={`rounded-xl px-4 py-2 text-sm font-semibold ${!communityTab ? "bg-[#8B5CF6] text-white" : "border border-white/10 bg-[#14141B] text-[#A1A1AA]"}`}><Library className="mr-2 inline h-4 w-4"/>My watchlist</button>
+        <button type="button" onClick={() => setCommunityTab(true)} className={`rounded-xl px-4 py-2 text-sm font-semibold ${communityTab ? "bg-[#8B5CF6] text-white" : "border border-white/10 bg-[#14141B] text-[#A1A1AA]"}`}><Tv className="mr-2 inline h-4 w-4"/>Community series <span className="ml-1 opacity-70">{community.length}</span></button>
+      </div>
+
+      {communityTab ? (
+        <section className="grid items-start gap-6 lg:grid-cols-[minmax(260px,360px)_1fr]">
+          <form onSubmit={handlePublish} className="space-y-3 rounded-2xl border border-white/10 bg-[#14141B] p-5">
+            <p className="text-xs font-bold uppercase tracking-[.18em] text-[#8B5CF6]">Create something new</p>
+            <h2 className="text-xl font-semibold text-white">Pitch an original series</h2>
+            <input required minLength="2" maxLength="160" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Series title" className="w-full rounded-xl border border-white/10 bg-[#0B0B0F] px-3 py-2 text-sm" />
+            <input required minLength="8" maxLength="240" value={form.logline} onChange={(e) => setForm({ ...form, logline: e.target.value })} placeholder="One-line hook" className="w-full rounded-xl border border-white/10 bg-[#0B0B0F] px-3 py-2 text-sm" />
+            <textarea required minLength="20" maxLength="4000" rows="5" value={form.synopsis} onChange={(e) => setForm({ ...form, synopsis: e.target.value })} placeholder="Tell the community what makes it worth watching" className="w-full rounded-xl border border-white/10 bg-[#0B0B0F] px-3 py-2 text-sm" />
+            <select value={form.genre} onChange={(e) => setForm({ ...form, genre: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#0B0B0F] px-3 py-2 text-sm">{["Drama", "Comedy", "Documentary", "Animation", "Thriller", "Sci-Fi", "Fantasy", "Experimental"].map((genre) => <option key={genre}>{genre}</option>)}</select>
+            <input type="url" value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} placeholder="Poster image URL (optional)" className="w-full rounded-xl border border-white/10 bg-[#0B0B0F] px-3 py-2 text-sm" />
+            <button disabled={publishing} className="w-full rounded-xl bg-[#8B5CF6] px-4 py-3 text-sm font-bold text-white disabled:opacity-60"><Plus className="mr-2 inline h-4 w-4"/>{publishing ? "Publishing…" : "Publish series pitch"}</button>
+          </form>
+          <div className="space-y-4">
+            <div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#38BDF8]">From the community</p><h2 className="mt-1 text-2xl font-semibold text-white">Original series pitches</h2></div>
+            {community.length ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{community.map((item) => <article key={item.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#14141B]">{item.poster_url ? <img src={item.poster_url} alt={`${item.title} poster`} className="h-52 w-full object-cover" loading="lazy"/> : <div className="flex h-36 items-end bg-gradient-to-br from-[#8B5CF6] via-[#b3202e] to-[#0B0B0F] p-4"><span className="font-display text-3xl font-black text-white">{item.title}</span></div>}<div className="space-y-3 p-4"><div className="flex items-center justify-between gap-2"><span className="rounded-full bg-white/10 px-2.5 py-1 text-xs text-[#38BDF8]">{item.genre}</span>{item.creator_id === user?.id && <button type="button" onClick={() => handleDeletePitch(item.id)} aria-label={`Remove ${item.title}`} className="rounded-lg p-2 text-[#A1A1AA] hover:bg-red-500/10 hover:text-red-300"><Trash2 className="h-4 w-4"/></button>}</div><h3 className="text-xl font-bold text-white">{item.title}</h3><p className="text-sm font-semibold text-[#A1A1AA]">{item.logline}</p><p className="text-sm leading-6 text-[#A1A1AA]">{item.synopsis}</p><p className="border-t border-white/10 pt-3 text-xs text-[#A1A1AA]">Created by <span className="font-semibold text-white">{item.creator_username}</span></p></div></article>)}</div> : <div className="rounded-2xl border border-dashed border-white/15 bg-[#14141B] p-10 text-center text-[#A1A1AA]">The community library is ready for its first original series.</div>}
+          </div>
+        </section>
+      ) : <>
 
       <div className="flex flex-wrap gap-2">
         <button
@@ -74,15 +121,6 @@ export default function LibraryPage() {
           }`}
         >
           <Tv className="h-4 w-4" /> TV Series
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("game")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
-            tab === "game" ? "bg-[#8B5CF6] text-white" : "border border-white/10 bg-[#14141B] text-[#A1A1AA]"
-          }`}
-        >
-          <Gamepad2 className="h-4 w-4" /> Games
         </button>
       </div>
 
@@ -171,6 +209,7 @@ export default function LibraryPage() {
           })}
         </div>
       )}
+      </>}
     </div>
   );
 }
