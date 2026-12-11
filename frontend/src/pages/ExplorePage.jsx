@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import SkeletonCard from "../components/SkeletonCard";
 import TitleCard from "../components/TitleCard";
-import { addToLibrary, fetchTitles, searchTitles } from "../services/api";
+import { addToLibrary, fetchMoodRecommendations, fetchTitles, searchTitles } from "../services/api";
 
 const GENRE_SUGGESTIONS = ["Sci-Fi", "Action", "Drama", "Thriller", "Adventure", "Mystery", "Fantasy", "Comedy"];
 
@@ -47,6 +47,11 @@ export default function ExplorePage() {
   const [loading, setLoading] = useState(true);
   const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [retryKey, setRetryKey] = useState(0);
+  const [moodPrompt, setMoodPrompt] = useState("");
+  const [moodResults, setMoodResults] = useState([]);
+  const [moodStrategy, setMoodStrategy] = useState("");
+  const [moodLoading, setMoodLoading] = useState(false);
+  const [moodError, setMoodError] = useState("");
 
   const spotlight = items.length ? items[spotlightIndex % items.length] : null;
 
@@ -114,6 +119,27 @@ export default function ExplorePage() {
     if (nextMedia === "all") nextParams.delete("media");
     else nextParams.set("media", nextMedia);
     setSearchParams(nextParams, { replace: true });
+  };
+
+  const handleMoodSubmit = async (event) => {
+    event.preventDefault();
+    if (moodPrompt.trim().length < 3) {
+      setMoodError("Describe your mood in at least 3 characters.");
+      return;
+    }
+    setMoodLoading(true);
+    setMoodError("");
+    try {
+      const result = await fetchMoodRecommendations(moodPrompt.trim(), mediaType);
+      setMoodResults(result.items || []);
+      setMoodStrategy(result.strategy || "");
+      if (!result.items?.length) setMoodError("No matching movies or series are in the catalogue yet.");
+    } catch (err) {
+      setMoodError(err.response?.data?.detail || "Could not get mood picks. Please try again.");
+      setMoodResults([]);
+    } finally {
+      setMoodLoading(false);
+    }
   };
 
   const handleSurpriseMe = () => {
@@ -235,6 +261,30 @@ export default function ExplorePage() {
           <button key={item} type="button" onClick={() => { setGenre(genre === item ? "" : item); setPage(1); }} aria-pressed={genre === item} className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${genre === item ? "border-[#8B5CF6] bg-[#8B5CF6] text-white" : "border-white/10 bg-[#14141B] text-[#A1A1AA] hover:border-white/25 hover:text-white"}`}>{item}</button>
         ))}
       </div>
+
+      <section className="rounded-2xl border border-[#8B5CF6]/30 bg-gradient-to-br from-[#20172f] to-[#14141B] p-5 sm:p-6" aria-labelledby="mood-title">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#C4B5FD]"><Sparkles className="h-4 w-4" /> ReelQuest AI</div>
+            <h2 id="mood-title" className="mt-2 text-xl font-bold text-white">What are you in the mood for?</h2>
+            <p className="mt-1 text-sm text-[#A1A1AA]">Describe a vibe, and get picks from the movie and series catalogue.</p>
+          </div>
+          <span className="text-xs text-[#A1A1AA]">Local Ollama is optional · no per-request API charge</span>
+        </div>
+        <form onSubmit={handleMoodSubmit} className="mt-4 flex flex-col gap-3 sm:flex-row">
+          <input value={moodPrompt} onChange={(event) => setMoodPrompt(event.target.value)} maxLength={240} minLength={3} placeholder="e.g. A clever mystery with a cozy, rainy-night feel" aria-label="Describe what you are in the mood for" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#0B0B0F] px-4 py-3 text-sm text-white placeholder-[#85858F] outline-none focus:border-[#8B5CF6]" />
+          <button type="submit" disabled={moodLoading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"><Sparkles className="h-4 w-4" />{moodLoading ? "Finding picks…" : "Find my next watch"}</button>
+        </form>
+        {moodError && <p role="status" className="mt-3 text-sm text-rose-300">{moodError}</p>}
+        {moodResults.length > 0 && (
+          <div className="mt-6">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-white">Your mood picks</h3><span className="text-xs text-[#A1A1AA]">{moodStrategy === "ollama_mood_match" ? "Matched by local Ollama" : "ReelQuest catalogue picks"}</span></div>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+              {moodResults.map(({ title, explanation }) => <div key={title.id}><TitleCard item={title} /><p className="mt-2 line-clamp-2 text-xs leading-5 text-[#A1A1AA]">{explanation}</p></div>)}
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* Search & Filters Bar */}
       <div className="grid gap-3 rounded-2xl border border-white/10 bg-[#14141B] p-4 sm:grid-cols-2 lg:grid-cols-5">
