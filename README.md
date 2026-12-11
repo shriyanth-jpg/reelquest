@@ -92,6 +92,8 @@ python -m venv .venv
 .\.venv\Scripts\alembic.exe upgrade head
 .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
 ```
+For optional local mood-aware suggestions, install [Ollama](https://ollama.com/download), run `ollama pull llama3.2:3b`, and set `OLLAMA_BASE_URL=http://127.0.0.1:11434` in `backend/.env`. Ollama runs on your own computer, so generation has no per-request API bill (it uses your computer's memory and processing). If the backend cannot reach Ollama, ReelQuest automatically falls back to its catalogue ranking. A hosted backend needs its own reachable Ollama service; `127.0.0.1` always refers to the backend machine.
+
 API docs: `http://localhost:8000/docs` • Health check: `http://localhost:8000/api/health`
 
 ### 3. Frontend
