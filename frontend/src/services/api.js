@@ -149,7 +149,12 @@ export async function removeFromLibrary(entryId) {
   await api.delete(`/library/${entryId}`);
 }
 
-// ML Recommendations
+// ML and mood-based recommendations
+export async function fetchMoodRecommendations(prompt, mediaType = "all") {
+  const { data } = await api.post("/recommendations/mood", { prompt, media_type: mediaType });
+  return data;
+}
+
 export async function fetchForYouRecommendations(limit = 10) {
   const { data } = await api.get("/recommendations/for-you", { params: { limit } });
   return data;
