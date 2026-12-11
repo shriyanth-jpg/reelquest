@@ -24,6 +24,11 @@ class Settings(BaseSettings):
 
     TMDB_API_KEY: str = ""
 
+    # Optional local Ollama service for natural-language mood recommendations.
+    OLLAMA_BASE_URL: str = ""
+    OLLAMA_MODEL: str = "llama3.2:3b"
+    OLLAMA_TIMEOUT_SECONDS: float = 35.0
+
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     SUPABASE_FILM_BUCKET: str = "short-films"
